@@ -13,6 +13,7 @@ toggle = "ctrl+alt+space"
 sounds = true           # short beeps on start/stop; the on-screen pill always shows
 pill_opacity = 0.6     # 1.0 = solid; lower = more see-through
 follow = "mouse"        # pill appears on the screen under the mouse pointer; "window" = screen of the focused window
+live_text = true       # voice ticker: show the words in the pill while you speak
 
 [audio]
 device = "default"      # or a device name from: wisperclone-rs.exe --list-mics

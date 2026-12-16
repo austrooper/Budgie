@@ -65,6 +65,8 @@ impl FakeMic {
 struct FakeUi {
     calls: Mutex<Vec<(String, String, String)>>,
     finished: (Mutex<bool>, Condvar),
+    /// Voice ticker: number of live updates and the longest text seen.
+    live: Mutex<(usize, String)>,
 }
 
 impl FakeUi {
@@ -96,6 +98,13 @@ impl Ui for FakeUi {
         let (m, cv) = &self.finished;
         *m.lock().unwrap() = true;
         cv.notify_all();
+    }
+    fn live(&self, text: &str) {
+        let mut l = self.live.lock().unwrap();
+        l.0 += 1;
+        if text.len() > l.1.len() {
+            l.1 = text.into();
+        }
     }
 }
 
@@ -279,7 +288,8 @@ fn main() -> Result<()> {
     let s = session.clone();
     std::thread::spawn(move || s.run_worker(jobs));
     let (tx, rx) = mpsc::channel();
-    let ptt = Arc::new(Mutex::new(PushToTalk::new(&cfg.hotkey.combo, "ctrl+alt+space", cfg.hotkey.tap_seconds, Box::new(|| {}), tx)?));
+    // The keys hold() and tap_toggle() press, whatever config.toml says.
+    let ptt = Arc::new(Mutex::new(PushToTalk::new("ctrl+win", "ctrl+alt+space", cfg.hotkey.tap_seconds, Box::new(|| {}), tx)?));
     let s = session.clone();
     std::thread::spawn(move || {
         while let Ok(e) = rx.recv() {
@@ -339,6 +349,13 @@ fn main() -> Result<()> {
         }
     }
 
+    {
+        let l = h.ui.live.lock().unwrap();
+        println!("voice ticker: {} live updates; longest: {:?}", l.0, l.1.chars().take(90).collect::<String>());
+        if cfg.feedback.live_text && l.0 == 0 {
+            h.failures.push("voice ticker sent no live text".into());
+        }
+    }
     if h.failures.is_empty() {
         println!("\nALL PASS");
         Ok(())

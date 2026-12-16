@@ -18,6 +18,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 const W: f32 = 380.0;
 const H: f32 = 58.0;
+/// Wider pill while the voice ticker shows words.
+const W_LIVE: f32 = 600.0;
 const WAVE_BARS: usize = 19;
 const WAVE_BAR_W: f32 = 4.4;
 const WAVE_GAP: f32 = 3.2;
@@ -44,6 +46,7 @@ enum Msg {
     Working(String),
     Done(String, String),
     Notice(String, f32),
+    Live(String),
     Quit,
 }
 
@@ -74,6 +77,8 @@ struct Pill {
     phase_since: Instant,
     label: String,
     detail: String,
+    /// Voice ticker: words heard so far while recording (empty = normal-width pill).
+    live: String,
     color: Rgb,
     smooth: f32,
     alpha: f32,
@@ -146,6 +151,10 @@ impl Overlay {
     pub fn notice(&self, text: &str, seconds: f32) {
         self.send(Msg::Notice(text.into(), seconds));
     }
+    /// Voice ticker text; ignored unless the pill is showing "Listening".
+    pub fn live(&self, text: &str) {
+        self.send(Msg::Live(text.into()));
+    }
     pub fn quit(&self) {
         self.send(Msg::Quit);
     }
@@ -183,7 +192,7 @@ fn run(rx: Receiver<Msg>, level: LevelFn, is_recording: RecFn, follow_window: bo
             *p.borrow_mut() = Some(Pill {
                 hwnd, rx, level, is_recording, follow_window, opacity,
                 phase: Phase::Hidden, last_phase: Phase::Hidden, phase_since: now,
-                label: String::new(), detail: String::new(), color: FG, smooth: 0.0, alpha: 0.0,
+                label: String::new(), detail: String::new(), live: String::new(), color: FG, smooth: 0.0, alpha: 0.0,
                 hide_at: None, started: now, scale: 1.0, pos: (0, 0), t0: now,
                 title_font: load_font(&["seguisb.ttf", "segoeui.ttf"]),
                 detail_font: load_font(&["segoeui.ttf"]),
@@ -198,6 +207,35 @@ fn run(rx: Receiver<Msg>, level: LevelFn, is_recording: RecFn, follow_window: bo
 }
 
 impl Pill {
+    fn width(&self) -> f32 {
+        if self.phase == Phase::Recording && !self.live.is_empty() { W_LIVE } else { W }
+    }
+
+    /// The end of `s` that fits in `max_w` pixels, with "…" in front when cut: a ticker shows the newest words.
+    fn tail_fit(&self, font: &FontVec, px: f32, s: &str, max_w: f32) -> String {
+        let sf = font.as_scaled(PxScale::from(px));
+        let width = |t: &str| t.chars().map(|c| sf.h_advance(sf.glyph_id(c))).sum::<f32>();
+        let s = s.split_whitespace().collect::<Vec<_>>().join(" ");
+        if width(&s) <= max_w {
+            return s;
+        }
+        let ell = width("… ");
+        let mut out: Vec<char> = Vec::new();
+        let mut w = 0.0;
+        for c in s.chars().rev() {
+            let cw = sf.h_advance(sf.glyph_id(c));
+            if w + cw + ell > max_w {
+                break;
+            }
+            w += cw;
+            out.push(c);
+        }
+        let tail: String = out.into_iter().rev().collect();
+        // Start on a whole word when there is one.
+        let tail = match tail.split_once(' ') { Some((_, rest)) if !rest.is_empty() => rest.to_string(), _ => tail };
+        format!("… {tail}")
+    }
+
     fn place(&mut self) {
         unsafe {
             let mon = if self.follow_window {
@@ -215,7 +253,7 @@ impl Pill {
                 dx = 96;
             }
             self.scale = dx as f32 / 96.0;
-            let (ww, hh) = ((W * self.scale) as i32, (H * self.scale) as i32);
+            let (ww, hh) = ((self.width() * self.scale) as i32, (H * self.scale) as i32);
             let w: RECT = mi.rcWork;
             self.pos = ((w.left + w.right - ww) / 2, w.bottom - hh - (28.0 * self.scale) as i32);
         }
@@ -225,6 +263,8 @@ impl Pill {
         let now = Instant::now();
         match m {
             Msg::Recording(app) => {
+                self.live.clear();
+                self.phase = Phase::Recording;
                 self.place();
                 (self.phase, self.label, self.detail, self.color) = (Phase::Recording, "Listening".into(), app, RED);
                 self.started = now;
@@ -234,8 +274,19 @@ impl Pill {
                 self.label = "Hands-free".into();
                 self.detail = "press again to stop".into();
             }
+            Msg::Live(text) => {
+                if self.phase == Phase::Recording {
+                    let was_empty = self.live.is_empty();
+                    self.live = text;
+                    if was_empty {
+                        self.place(); // the pill just got wider: centre it again
+                    }
+                }
+            }
             Msg::Working(text) => {
-                if self.phase == Phase::Hidden {
+                let was_live = !self.live.is_empty();
+                self.live.clear();
+                if self.phase == Phase::Hidden || was_live {
                     self.place();
                 }
                 (self.phase, self.label, self.detail, self.color) = (Phase::Working, text, String::new(), BLUE);
@@ -255,6 +306,7 @@ impl Pill {
                 self.hide_at = Some(now + std::time::Duration::from_secs_f32(secs));
             }
             Msg::Notice(text, secs) => {
+                self.live.clear();
                 self.place();
                 (self.phase, self.label, self.detail, self.color) = (Phase::Done, text, String::new(), BLUE);
                 self.hide_at = Some(now + std::time::Duration::from_secs_f32(secs));
@@ -344,7 +396,7 @@ impl Pill {
 
     fn render(&self, now: Instant) -> Pixmap {
         let s = self.scale;
-        let (ww, hh) = ((W * s) as u32, (H * s) as u32);
+        let (ww, hh) = ((self.width() * s) as u32, (H * s) as u32);
         let mut pm = Pixmap::new(ww, hh).unwrap();
         let mut paint = Paint { anti_alias: true, ..Default::default() };
         let r = hh as f32 / 2.0;
@@ -384,6 +436,16 @@ impl Pill {
         let tx = 44.0 * s;
         let (title_px, detail_px) = (14.0 * s * 1.0, 12.0 * s);
         match self.phase {
+            Phase::Recording if !self.live.is_empty() => {
+                // Voice ticker: status and app on top, the newest words heard below, left of the waveform.
+                let top = if self.detail.is_empty() { self.label.clone() } else { format!("{} · {}", self.label, clip(&self.detail, 40)) };
+                self.text(&mut pm, &self.detail_font, detail_px, tx, cy - 9.0 * s, &top, DIM);
+                let span = WAVE_BARS as f32 * WAVE_BAR_W * s + (WAVE_BARS - 1) as f32 * WAVE_GAP * s;
+                let max_w = pm.width() as f32 - (26.0 * s).floor() - span - 14.0 * s - tx;
+                let line = self.tail_fit(&self.title_font, title_px, &self.live, max_w);
+                self.text(&mut pm, &self.title_font, title_px, tx, cy + 8.0 * s, &line, FG);
+                self.wave(&mut pm, t, self.smooth, WAVE_COLD, WAVE_HOT);
+            }
             Phase::Recording => {
                 self.text(&mut pm, &self.title_font, title_px, tx, cy - 8.0 * s, &self.label, FG);
                 if !self.detail.is_empty() {
@@ -442,7 +504,7 @@ impl Pill {
         let pm = self.render(now);
         // WC_PILL_PNG_DIR: save one frame per pill text, for checking the drawing without a screen grab.
         if let Some(dir) = std::env::var_os("WC_PILL_PNG_DIR") {
-            let name: String = format!("{}-{}", self.label, self.detail).chars().map(|c| if c.is_alphanumeric() { c.to_ascii_lowercase() } else { '-' }).take(50).collect();
+            let name: String = format!("{}-{}-{}", self.label, self.detail, self.live.len()).chars().map(|c| if c.is_alphanumeric() { c.to_ascii_lowercase() } else { '-' }).take(50).collect();
             let p = std::path::Path::new(&dir).join(format!("{name}.png"));
             if !p.exists() && self.alpha >= self.opacity {
                 let _ = pm.save_png(&p);

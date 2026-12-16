@@ -42,6 +42,7 @@ pub struct Form {
     pub device: String,
     pub keep_mic_open: bool,
     pub sounds: bool,
+    pub live_text: bool,
     pub follow: String,
     pub opacity_pct: String,
     pub cleanup_enabled: bool,
@@ -113,6 +114,7 @@ impl Form {
             device: s(a, "device", "default"),
             keep_mic_open: b(a, "keep_mic_open", false),
             sounds: b(fb, "sounds", true),
+            live_text: b(fb, "live_text", true),
             follow: s(fb, "follow", "mouse"),
             opacity_pct: format!("{}", (opacity * 100.0).round() as i64),
             cleanup_enabled: b(c, "enabled", true),
@@ -170,6 +172,7 @@ impl Form {
         set(doc, "audio", "device", value(if self.device.trim().is_empty() { "default".to_string() } else { self.device.trim().to_string() }));
         set(doc, "audio", "keep_mic_open", value(self.keep_mic_open));
         set(doc, "feedback", "sounds", value(self.sounds));
+        set(doc, "feedback", "live_text", value(self.live_text));
         set(doc, "feedback", "follow", value(self.follow.clone()));
         set(doc, "feedback", "pill_opacity", value(round(num(&self.opacity_pct).clamp(30.0, 100.0) / 100.0, 2)));
         set(doc, "cleanup", "enabled", value(self.cleanup_enabled));
@@ -271,6 +274,11 @@ fn ollama_models(url: &str) -> Vec<String> {
     let mut m: Vec<String> = v["models"].as_array().map(|a| a.iter().filter_map(|x| x["name"].as_str().map(String::from)).collect()).unwrap_or_default();
     m.sort();
     m
+}
+
+/// The first non-empty hands-free choice that does not overlap `combo`.
+fn free_toggle(combo: &str) -> Option<String> {
+    TOGGLE_CHOICES.iter().filter(|t| !t.is_empty()).find(|t| check_pair(combo, t).is_ok()).map(|t| t.to_string())
 }
 
 fn row(ui: &mut egui::Ui, label: &str, hint: &str, add: impl FnOnce(&mut egui::Ui)) {
@@ -409,7 +417,19 @@ impl App {
             let hk: Vec<String> = HOTKEY_CHOICES.iter().map(|s| s.to_string()).collect();
             let tg: Vec<String> = TOGGLE_CHOICES.iter().map(|s| s.to_string()).collect();
             row(ui, "Hotkey", "Hold to talk. Tap quickly to go hands-free, press again to stop.", |ui| combo_text(ui, "hk", &mut f.combo, &hk));
-            row(ui, "Hands-free key", "Press once to start, again to stop. Good for long dictations. Blank turns it off.", |ui| combo_text(ui, "tg", &mut f.toggle, &tg));
+            row(ui, "Hands-free key", "Press once to start, again to stop. Good for long dictations. Blank turns it off.", |ui| {
+                combo_text(ui, "tg", &mut f.toggle, &tg);
+                // Say right here when the two keys clash: Save refuses them, and a note by the
+                // buttons alone is easy to miss. Offer the first hands-free key that does not clash.
+                if parse_combo(&f.combo).is_ok() && !f.toggle.trim().is_empty() && check_pair(&f.combo, f.toggle.trim()).is_err() {
+                    ui.label(egui::RichText::new(format!("This overlaps the hotkey \"{}\", so Save will refuse it.", f.combo.trim())).color(egui::Color32::from_rgb(200, 40, 40)));
+                    if let Some(free) = free_toggle(&f.combo) {
+                        if ui.button(format!("Use \"{free}\" instead")).clicked() {
+                            f.toggle = free;
+                        }
+                    }
+                }
+            });
             row(ui, "Tap length (s)", "A press shorter than this locks hands-free.", |ui| {
                 ui.add(egui::TextEdit::singleline(&mut f.tap_seconds).desired_width(80.0));
             });
@@ -420,6 +440,9 @@ impl App {
             });
             row(ui, "", "", |ui| {
                 ui.checkbox(&mut f.sounds, "Beep on start and stop");
+            });
+            row(ui, "", "Shows the words in the pill as you speak. The pasted text is still cleaned up.", |ui| {
+                ui.checkbox(&mut f.live_text, "Voice ticker (live words while you talk)");
             });
             row(ui, "Show the pill on", "", |ui| {
                 ui.radio_value(&mut f.follow, "mouse".into(), "Screen under the mouse pointer");
@@ -636,7 +659,7 @@ pub fn run(path: &Path, root: &Path) -> Result<i32> {
         frames: 0,
         shot: std::env::var_os("WC_SETTINGS_SHOT").map(PathBuf::from),
     };
-    let mut viewport = egui::ViewportBuilder::default().with_title("wisperclone-rs settings").with_inner_size([760.0, 560.0]).with_min_inner_size([660.0, 500.0]);
+    let mut viewport = egui::ViewportBuilder::default().with_title("Budgie settings").with_inner_size([760.0, 560.0]).with_min_inner_size([660.0, 500.0]);
     if let Ok(icon) = eframe::icon_data::from_png_bytes(include_bytes!("../assets/budgie.png")) {
         viewport = viewport.with_icon(icon);
     }
@@ -644,6 +667,6 @@ pub fn run(path: &Path, root: &Path) -> Result<i32> {
         viewport = viewport.with_position([-20000.0, -20000.0]).with_taskbar(false); // off screen: never over the user's work
     }
     let opts = eframe::NativeOptions { viewport, ..Default::default() };
-    eframe::run_native("wisperclone-rs settings", opts, Box::new(|_| Ok(Box::new(app)))).map_err(|e| anyhow::anyhow!("settings window: {e}"))?;
+    eframe::run_native("Budgie settings", opts, Box::new(|_| Ok(Box::new(app)))).map_err(|e| anyhow::anyhow!("settings window: {e}"))?;
     Ok(code.load(std::sync::atomic::Ordering::SeqCst))
 }

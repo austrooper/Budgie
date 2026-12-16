@@ -79,6 +79,9 @@ impl Ui for LiveUi {
             sounds::play(name);
         }
     }
+    fn live(&self, text: &str) {
+        self.pill.live(text);
+    }
 }
 
 fn main() -> Result<()> {
@@ -197,7 +200,7 @@ fn run_live(root: PathBuf, cfg: Config, args: Vec<String>, rec: Arc<audio::Recor
         let (restart_args, settings_args) = (args.clone(), args.clone());
         let settings_open = Arc::new(std::sync::atomic::AtomicBool::new(false));
         vec![
-            Some((Box::new(move || (format!("wisperclone-rs · {}", if p1.lock().unwrap().enabled { format!("hold {c1}") } else { "paused".into() }), MF_GRAYED)), None)),
+            Some((Box::new(move || (format!("Budgie · {}", if p1.lock().unwrap().enabled { format!("hold {c1}") } else { "paused".into() }), MF_GRAYED)), None)),
             None,
             Some((
                 Box::new(move || ("Pause dictation".into(), if p2.lock().unwrap().enabled { 0 } else { MF_CHECKED })),
@@ -262,7 +265,7 @@ fn run_live(root: PathBuf, cfg: Config, args: Vec<String>, rec: Arc<audio::Recor
             Some((Box::new(|| ("Quit".into(), 0)), Some(Arc::new(move || { let _ = q2.send(0); })))),
         ]
     };
-    let tray = Tray::start("wisperclone-rs", menu);
+    let tray = Tray::start("Budgie", menu);
     let live = Arc::new(LiveUi { pill, tray, ptt: ptt.clone(), sounds: cfg.feedback.sounds, ready_tip: format!("ready, hold {combo} to dictate") });
     *ui.lock().unwrap() = Some(live.clone());
 
@@ -337,7 +340,13 @@ fn demo_ui(cfg: &Config) -> Result<()> {
     tray.set_state(tray::State::Recording, Some("listening"));
     sounds::play("start");
     pill.recording("outlook · email");
-    step(2.5);
+    step(1.0);
+    let words = "Hi Sarah, so the plan is first we finish the data load on Monday, then we run the test migration on Wednesday";
+    let w: Vec<&str> = words.split(' ').collect();
+    for n in [3, 8, 14, w.len()] {
+        pill.live(&w[..n].join(" ")); // voice ticker
+        step(0.6);
+    }
     pill.locked();
     step(2.0);
     tray.set_state(tray::State::Working, Some("working"));

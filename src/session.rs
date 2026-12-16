@@ -28,6 +28,46 @@ pub trait Ui: Send + Sync {
     fn done(&self, text: &str, kind: &str);
     /// "start" or "stop" sound.
     fn chime(&self, _name: &str) {}
+    /// Voice ticker: the raw words heard so far, while recording.
+    fn live(&self, _text: &str) {}
+}
+
+/// Voice ticker timing: how often to re-read, and how much recent audio each read covers.
+const LIVE_EVERY: std::time::Duration = std::time::Duration::from_millis(350);
+const LIVE_WINDOW_S: usize = 12;
+
+/// Re-transcribes the tail of the recording while the speaker talks and shows it in the pill.
+/// Parakeet takes well under 0.1 s for 12 s of audio on a fast GPU; on a slow one the loop backs off
+/// so it never takes more than about a third of the time. Stops when `stop` is set.
+fn live_ticker(rec: Arc<Recorder>, dictation: Arc<Dictation>, ui: Arc<dyn Ui>, stop: Arc<std::sync::atomic::AtomicBool>) {
+    use std::sync::atomic::Ordering;
+    let rate = 16000;
+    let mut last_n = 0;
+    let mut wait = LIVE_EVERY;
+    loop {
+        std::thread::sleep(wait);
+        if stop.load(Ordering::SeqCst) {
+            return;
+        }
+        let n = rec.samples_recorded();
+        if n < rate / 2 || n == last_n {
+            continue;
+        }
+        last_n = n;
+        let start = n.saturating_sub(LIVE_WINDOW_S * rate);
+        let audio = rec.audio_since(start);
+        let t = Instant::now();
+        let Ok(text) = dictation.transcribe(&audio) else { continue };
+        wait = LIVE_EVERY.max(t.elapsed() * 3);
+        if stop.load(Ordering::SeqCst) {
+            return;
+        }
+        // A window that starts mid-recording likely cuts its first word in half: drop it.
+        let text = if start > 0 { text.split_once(' ').map(|(_, rest)| rest.to_string()).unwrap_or_default() } else { text };
+        if !text.trim().is_empty() {
+            ui.live(text.trim());
+        }
+    }
 }
 
 /// Where the text goes. The real one is the clipboard plus Ctrl+V; tests record calls.
@@ -52,7 +92,7 @@ pub fn write_history_view(history: &std::path::Path, last: usize) -> std::io::Re
     let lines: Vec<&str> = text.lines().collect();
     let lines = &lines[lines.len().saturating_sub(last)..];
     let mut out = vec![
-        format!("wisperclone-rs history: last {} dictations, newest first", lines.len()),
+        format!("Budgie history: last {} dictations, newest first", lines.len()),
         format!("(full record: {})", history.display()),
         String::new(),
     ];
@@ -270,6 +310,8 @@ pub struct Session {
     resolve: Box<dyn Fn() -> Target + Send + Sync>,
     jobs: Sender<Job>,
     state: Mutex<Option<(Target, Arc<LongDictation>)>>,
+    /// Stop flag of the running voice ticker, if any.
+    live: Mutex<Option<Arc<std::sync::atomic::AtomicBool>>>,
     pub last: Mutex<Option<Record>>,
     pub errors: Mutex<Vec<String>>,
 }
@@ -284,7 +326,7 @@ impl Session {
         let (jobs, rx) = channel();
         let s = Arc::new(Self {
             rec, ui, dictation, resolve, jobs,
-            state: Mutex::new(None), last: Mutex::new(None), errors: Mutex::new(vec![]),
+            state: Mutex::new(None), live: Mutex::new(None), last: Mutex::new(None), errors: Mutex::new(vec![]),
         });
         (s, rx)
     }
@@ -305,9 +347,21 @@ impl Session {
         self.ui.recording(&target.label());
         self.ui.chime("start");
         *self.state.lock().unwrap() = Some((target, long));
+        if self.dictation.cfg.feedback.live_text {
+            let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            if let Some(old) = self.live.lock().unwrap().replace(stop.clone()) {
+                old.store(true, std::sync::atomic::Ordering::SeqCst);
+            }
+            let (rec, dictation, ui) = (self.rec.clone(), self.dictation.clone(), self.ui.clone());
+            let _ = std::thread::Builder::new().name("live-text".into()).spawn(move || live_ticker(rec, dictation, ui, stop));
+        }
     }
 
     pub fn on_stop(&self) {
+        // Stop the ticker first, so the final transcription does not wait behind another preview.
+        if let Some(stop) = self.live.lock().unwrap().take() {
+            stop.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
         let audio = self.rec.stop();
         self.ui.working("Transcribing");
         self.ui.chime("stop");

@@ -90,10 +90,13 @@ pub struct Feedback {
     pub pill_opacity: f32,
     #[serde(default = "follow_default")]
     pub follow: String,
+    /// Voice ticker: show the words in the pill while you speak.
+    #[serde(default = "yes")]
+    pub live_text: bool,
 }
 impl Default for Feedback {
     fn default() -> Self {
-        Self { sounds: true, pill_opacity: opacity_default(), follow: follow_default() }
+        Self { sounds: true, pill_opacity: opacity_default(), follow: follow_default(), live_text: true }
     }
 }
 fn opacity_default() -> f32 {
