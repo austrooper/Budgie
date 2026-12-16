@@ -83,7 +83,7 @@ The log should show the speech model ready on CUDA and "Ready". Ask the person t
 powershell -ExecutionPolicy Bypass -File install-shortcuts.ps1
 ```
 
-Adds "Budgie" to the Desktop (start by hand) and the Startup folder (start at sign-in). To remove them: `uninstall-shortcuts.ps1`. To stop Budgie and its bundled Ollama: `stop-budgie.ps1`.
+Adds "Budgie" to the Desktop (start by hand) and the Startup folder (start at sign-in). To remove them: `uninstall-shortcuts.ps1`. To stop Budgie and its bundled Ollama: `stop-budgie.ps1`. Quitting from the tray also frees GPU memory: `start-budgie.ps1` runs `watch-budgie.ps1`, which stops the bundled Ollama 15 s after the last copy of the app exits.
 
 ## Step 6: things only the person can do
 

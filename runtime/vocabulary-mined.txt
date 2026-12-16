@@ -1,3 +1,0 @@
-# Extra terms, one per line: names of people, clients, products and jargon you say often.
-# A line "heard => Correct" fixes a word the speech model keeps getting wrong, e.g.
-#   get hub => GitHub

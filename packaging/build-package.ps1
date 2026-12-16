@@ -58,7 +58,7 @@ New-Item -ItemType Directory -Force $stage | Out-Null
 $rel = Join-Path $repo 'target\release'
 Copy-Item (Join-Path $rel 'wisperclone-rs.exe'), (Join-Path $rel 'check-dictation-flow.exe') $stage
 Copy-Item (Join-Path $repo 'assets\budgie.ico') $stage
-foreach ($f in 'start-budgie.ps1', 'stop-budgie.ps1', 'install-shortcuts.ps1', 'uninstall-shortcuts.ps1', 'INSTALL-FOR-CLAUDE.md', 'NOTICES.md') {
+foreach ($f in 'start-budgie.ps1', 'stop-budgie.ps1', 'watch-budgie.ps1', 'install-shortcuts.ps1', 'uninstall-shortcuts.ps1', 'INSTALL-FOR-CLAUDE.md', 'NOTICES.md') {
     Copy-Item (Join-Path $PSScriptRoot $f) $stage
 }
 

@@ -28,7 +28,7 @@ enabled = true
 ollama_url = "http://127.0.0.1:11435"   # Budgie's own bundled Ollama (start-budgie.ps1), not a system install
 model = "qwen3:8b"
 polish = "proper"       # "proper" = slang and casual grammar become standard English; "light" = keep your wording
-timeout_seconds = 4.0   # past this, the raw transcript is pasted instead
+timeout_seconds = 6.0   # past this, the raw transcript is pasted instead
 skip_below_words = 3    # very short phrases skip the model
 
 [personal]

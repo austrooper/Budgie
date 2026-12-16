@@ -29,6 +29,22 @@ if ($OllamaOnly) {
     return
 }
 
-Start-Process -FilePath (Join-Path $root 'wisperclone-rs.exe') `
+# Local change: load and warm up the cleanup model before the app starts. A cold GPU takes about 5 s
+# on the first request (the model loads and GPU kernels compile), which is past the cleanup time limit.
+try {
+    $warm = '{"model":"qwen3:8b","messages":[{"role":"user","content":"Fix punctuation: um so hi there"}],"stream":false,"think":false,"keep_alive":-1}'
+    Invoke-RestMethod 'http://127.0.0.1:11435/api/chat' -Method Post -Body $warm -ContentType 'application/json' -TimeoutSec 300 | Out-Null
+} catch { }
+
+$exe = Join-Path $root 'wisperclone-rs.exe'
+$running = Get-Process wisperclone-rs -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }
+if ($running) { return }
+$app = Start-Process -FilePath $exe `
     -ArgumentList '--root', ('"{0}"' -f (Join-Path $root 'runtime')) `
-    -WorkingDirectory $root -WindowStyle Hidden
+    -WorkingDirectory $root -WindowStyle Hidden -PassThru
+
+# Local change: when the app quits (tray icon -> Quit), also stop the bundled Ollama to free GPU memory.
+Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') `
+    -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File',
+        ('"{0}"' -f (Join-Path $root 'watch-budgie.ps1')), '-AppPid', $app.Id `
+    -WindowStyle Hidden
