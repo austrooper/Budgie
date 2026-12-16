@@ -1,0 +1,10 @@
+﻿*.exe
+*.dll
+*.onnx
+*.onnx.data
+models/
+ollama/
+ollama-models/
+.venv/
+logs/
+*.zip
