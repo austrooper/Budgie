@@ -1,0 +1,16 @@
+# Always spelled this way. One term per line. Add names and jargon here.
+COE
+RFP
+RFI
+SOW
+Claude
+Claude Code
+Cowork
+Anthropic
+Ollama
+Parakeet
+Amazon Quick
+Miro
+GitHub
+PowerShell
+MCP

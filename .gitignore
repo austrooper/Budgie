@@ -1,4 +1,12 @@
-﻿*.exe
+target/
+reference/
+target-next/
+
+# Install packages built by packaging/build-package.ps1
+dist/
+
+# Never commit binaries or models
+*.exe
 *.dll
 *.onnx
 *.onnx.data
