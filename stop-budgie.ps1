@@ -4,4 +4,4 @@ $root = $PSScriptRoot.TrimEnd('\') + '\'
 Get-CimInstance Win32_Process |
     Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($root, [StringComparison]::OrdinalIgnoreCase) -and
                    $_.Name -match '^(wisperclone-rs|ollama|llama-server)\.exe$' } |
-    ForEach-Object { Stop-Process -Id $_.ProcessId -Force; "Stopped $($_.Name) (PID $($_.ProcessId))" }
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue; "Stopped $($_.Name) (PID $($_.ProcessId))" }
