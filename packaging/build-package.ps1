@@ -164,7 +164,7 @@ The package has the program, scripts, settings, GPU libraries and a trimmed Olla
 
 > Install Budgie on this computer. Read INSTALL-FOR-CLAUDE.md in this folder and follow every step in order. Show me the output of each check, stop and tell me if a check fails, and ask me before anything not covered by the file.
 
-Allow about 20 GB free on C: and an internet connection for the model downloads (about 8 GB).
+Allow about 20 GB free on C: and an internet connection for the model downloads (about 8 GB). The install sets Budgie to start at sign-in and adds Start menu and Desktop shortcuts for Budgie and for "Budgie - Stop (game mode)". Pin them to the taskbar from the Start menu (right-click, Pin to taskbar).
 "@
     # Notes go through a file: Windows PowerShell 5.1 breaks quotes inside arguments to native programs.
     $notesFile = Join-Path $dist 'release-notes.md'

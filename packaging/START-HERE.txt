@@ -27,10 +27,12 @@ every step in order, from Step 0 to Step 7:
   verify every file against the SHA-256 checksums listed there.
 - Install into C:\Budgie. If C:\Budgie already exists, ask me before changing it.
 - Ask me before anything the file doesn't cover, and before any system-wide change.
-- When you finish, tell me in plain words what I need to do myself (microphone,
-  tray icon, personal context, hotkeys).
+- Install the shortcuts in Step 6: Budgie starts at sign-in, and Start menu and Desktop
+  shortcuts for Budgie and for 'Budgie - Stop (game mode)'.
+- When you finish, tell me in plain words what I need to do myself (taskbar pin,
+  microphone, tray icon, personal context, hotkeys).
 
 ----------------------------------- copy to here -----------------------------------
 
-After the install, hold Ctrl+Win and speak. Your words show in the on-screen pill, and the
+After the install, Budgie starts by itself each time you sign in. Hold Ctrl+Win and speak. Your words show in the on-screen pill, and the
 cleaned-up text is pasted where your cursor is when you let go.

@@ -128,23 +128,35 @@ Get-Content "$env:LOCALAPPDATA\wisperclone-rs\wisperclone-rs.log" -Tail 10
 
 The log should show "Parakeet ready" and "Ready". Ask the person to click into Notepad, hold Ctrl+Win and say a sentence. Their words should appear in the pill as they speak, and the text should be pasted about a second after they let go.
 
-## Step 6: start with Windows
+## Step 6: shortcuts and start at sign-in
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File install-shortcuts.ps1
+Get-ChildItem ([Environment]::GetFolderPath('Startup')), ([Environment]::GetFolderPath('Programs')), ([Environment]::GetFolderPath('Desktop')) -Filter 'Budgie*.lnk' | Select-Object FullName
 ```
 
-This adds "Budgie" to the Desktop (to start it by hand) and the Startup folder (to start at sign-in). To remove them, run `uninstall-shortcuts.ps1`. To stop Budgie and its bundled Ollama, run `stop-budgie.ps1`. Quitting from the tray also frees GPU memory: `start-budgie.ps1` runs `watch-budgie.ps1`, which stops the bundled Ollama 15 s after the last copy of the app exits.
+It must list five shortcuts:
+
+| Shortcut | Where | What it does |
+|---|---|---|
+| **Budgie** | Startup folder | Starts Budgie automatically at every sign-in (auto start) |
+| **Budgie** | Start menu and Desktop | Starts Budgie by hand, for example after game mode |
+| **Budgie - Stop (game mode)** | Start menu and Desktop | Stops Budgie and frees its graphics memory (about 10 GB) before gaming |
+
+Quitting from the tray also frees the graphics memory: `start-budgie.ps1` runs `watch-budgie.ps1`, which stops the bundled Ollama 15 s after the last copy of the app exits. To remove all the shortcuts, run `uninstall-shortcuts.ps1`.
+
+Windows doesn't let a script pin to the taskbar, so the taskbar pin is in Step 7 for the person to do.
 
 ## Step 7: things only the person can do
 
 Tell the person, in plain words:
 
-1. **Microphone.** Tray icon → Settings → General → Microphone. "default" uses the Windows default input.
-2. **Tray icon.** If it's hidden, turn on **wisperclone-rs** under Windows Settings → Personalisation → Taskbar → Other system tray icons.
-3. **Personal context (recommended).** In Settings → Personal, add a few short lines about who they are (role, company, country), their spelling (Australian, British or American English), speaking habits to clean out ("basically", "I mean"), and date style. Then add the names and jargon they use. The cleanup model reads this on every dictation.
-4. **Other dictation tools.** If Wispr Flow, wisperclone (the Python version) or a similar tool runs, its hotkey will clash. Stop or remove it.
-5. **Hotkeys.** To change them, use Settings → General. If the hands-free key overlaps the hotkey, Settings says so under the field and offers a free one. For example, Ctrl+Alt as the hotkey needs a hands-free key other than Ctrl+Alt+Space.
+1. **Taskbar (optional).** Press Start, type **Budgie**, right-click **Budgie** and choose **Pin to taskbar**. Do the same for **Budgie - Stop (game mode)** to have one-click game mode.
+2. **Microphone.** Tray icon → Settings → General → Microphone. "default" uses the Windows default input.
+3. **Tray icon.** If it's hidden, turn on **wisperclone-rs** under Windows Settings → Personalisation → Taskbar → Other system tray icons.
+4. **Personal context (recommended).** In Settings → Personal, add a few short lines about who they are (role, company, country), their spelling (Australian, British or American English), speaking habits to clean out ("basically", "I mean"), and date style. Then add the names and jargon they use. The cleanup model reads this on every dictation.
+5. **Other dictation tools.** If Wispr Flow, wisperclone (the Python version) or a similar tool runs, its hotkey will clash. Stop or remove it.
+6. **Hotkeys.** To change them, use Settings → General. If the hands-free key overlaps the hotkey, Settings says so under the field and offers a free one. For example, Ctrl+Alt as the hotkey needs a hands-free key other than Ctrl+Alt+Space.
 
 ## Where things are
 
