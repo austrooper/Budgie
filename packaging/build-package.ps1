@@ -152,7 +152,7 @@ $sums = Join-Path $dist 'SHA256SUMS.txt'
 # 6. Publish ------------------------------------------------------------------------------------
 if ($Publish) {
     $notes = @"
-Budgie $version: local push-to-talk dictation for Windows 11 with an NVIDIA GPU (driver with CUDA 13 or later).
+Budgie ${version}: local push-to-talk dictation for Windows 11 with an NVIDIA GPU (driver with CUDA 13 or later).
 
 The package has the program, scripts, settings, GPU libraries and a trimmed Ollama. The two models are not included: the install downloads them, pinned to exact versions and checked by SHA-256.
 - Speech model: Parakeet TDT 0.6B v2 (ONNX), Hugging Face ``istupakov/parakeet-tdt-0.6b-v2-onnx``, about 2.5 GB
