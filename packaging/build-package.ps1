@@ -4,8 +4,10 @@
 #   powershell -ExecutionPolicy Bypass -File packaging\build-package.ps1            build dist\budgie-<version>\ and the zip parts
 #   powershell -ExecutionPolicy Bypass -File packaging\build-package.ps1 -Publish   ...then tag v<version> and upload the Release
 #
-# The package needs nothing downloaded on the other computer: it carries the program, the ONNX Runtime
-# and CUDA/cuDNN libraries, the Parakeet speech model, a trimmed Ollama and the qwen3:8b cleanup model.
+# The package carries the program, the ONNX Runtime and CUDA/cuDNN libraries and a trimmed Ollama. The two
+# models (Parakeet speech model, qwen3:8b cleanup model) are NOT packaged: INSTALL-FOR-CLAUDE.md has Claude
+# download them on the other computer, pinned to exact versions and checked by SHA-256. -IncludeModels puts
+# them back in for an offline package.
 # Sources on this build machine (override with the parameters):
 #   GPU libraries and speech model   the Python wisperclone folder (its .venv and models\)
 #   Ollama program                   %LOCALAPPDATA%\Programs\Ollama
@@ -17,6 +19,9 @@ param(
     [string]$OllamaDir = (Join-Path $env:LOCALAPPDATA 'Programs\Ollama'),
     [string]$OllamaModels = (Join-Path $env:USERPROFILE '.ollama\models'),
     [string]$Model = 'qwen3:8b',
+    # Licence files for the bundled libraries, when the source has no pip *.dist-info folders (e.g. C:\Budgie\licenses).
+    [string]$LicensesDir = '',
+    [switch]$IncludeModels,
     [long]$PartBytes = 1900MB,
     [switch]$SkipBuild,
     [switch]$Publish
@@ -49,7 +54,7 @@ if ($Publish) {
 # 1. Program --------------------------------------------------------------------------------------
 if (-not $SkipBuild) {
     Push-Location $repo
-    try { cargo +stable-x86_64-pc-windows-gnu build --release --bins; if ($LASTEXITCODE) { throw 'cargo build failed' } }
+    try { cargo +stable-x86_64-pc-windows-msvc build --release --bins; if ($LASTEXITCODE) { throw 'cargo build failed' } }
     finally { Pop-Location }
 }
 
@@ -58,7 +63,7 @@ New-Item -ItemType Directory -Force $stage | Out-Null
 $rel = Join-Path $repo 'target\release'
 Copy-Item (Join-Path $rel 'wisperclone-rs.exe'), (Join-Path $rel 'check-dictation-flow.exe') $stage
 Copy-Item (Join-Path $repo 'assets\budgie.ico') $stage
-foreach ($f in 'start-budgie.ps1', 'stop-budgie.ps1', 'watch-budgie.ps1', 'install-shortcuts.ps1', 'uninstall-shortcuts.ps1', 'INSTALL-FOR-CLAUDE.md', 'NOTICES.md') {
+foreach ($f in 'START-HERE.txt', 'start-budgie.ps1', 'stop-budgie.ps1', 'watch-budgie.ps1', 'install-shortcuts.ps1', 'uninstall-shortcuts.ps1', 'INSTALL-FOR-CLAUDE.md', 'NOTICES.md') {
     Copy-Item (Join-Path $PSScriptRoot $f) $stage
 }
 
@@ -71,20 +76,21 @@ Copy-Item -Recurse (Join-Path $sp 'nvidia\cu13\bin\x86_64') (Join-Path $rtsp 'nv
 Copy-Item -Recurse (Join-Path $sp 'nvidia\cudnn\bin') (Join-Path $rtsp 'nvidia\cudnn')
 Copy-Item (Join-Path $sp 'onnxruntime\capi\*.dll') (Join-Path $rtsp 'onnxruntime\capi')
 New-Item -ItemType Directory -Force (Join-Path $rt 'models'), (Join-Path $rt 'tests') | Out-Null
-Copy-Item -Recurse (Join-Path $PythonRoot 'models\parakeet-tdt-0.6b-v2') (Join-Path $rt 'models')
+if ($IncludeModels) { Copy-Item -Recurse (Join-Path $PythonRoot 'models\parakeet-tdt-0.6b-v2') (Join-Path $rt 'models') }
 Copy-Item -Recurse (Join-Path $PythonRoot 'tests\samples') (Join-Path $rt 'tests')
 Remove-Item -ErrorAction SilentlyContinue (Join-Path $rt 'tests\samples\long-5min.wav')
 Copy-Item (Join-Path $PSScriptRoot 'runtime\*') $rt
 foreach ($dll in 'onnxruntime.dll', 'onnxruntime_providers_cuda.dll', 'onnxruntime_providers_shared.dll') {
     if (-not (Test-Path (Join-Path $rtsp "onnxruntime\capi\$dll"))) { throw "Missing $dll in $sp" }
 }
-if (-not (Test-Path (Join-Path $rt 'models\parakeet-tdt-0.6b-v2\encoder-model.onnx'))) { throw 'Parakeet model missing' }
+if ($IncludeModels -and -not (Test-Path (Join-Path $rt 'models\parakeet-tdt-0.6b-v2\encoder-model.onnx'))) { throw 'Parakeet model missing' }
 $lic = Join-Path $stage 'licenses'
 New-Item -ItemType Directory -Force $lic | Out-Null
 Get-ChildItem $sp -Directory -Filter '*.dist-info' | Where-Object { $_.Name -match '^(nvidia_|onnxruntime_gpu)' } | ForEach-Object {
     $l = Get-ChildItem $_.FullName -Recurse -File | Where-Object { $_.Name -match '^LICEN[CS]E' } | Select-Object -First 1
     if ($l) { Copy-Item $l.FullName (Join-Path $lic (($_.Name -replace '\.dist-info$', '') + '-LICENSE.txt')) }
 }
+if ($LicensesDir) { Copy-Item (Join-Path $LicensesDir '*') $lic -Force }
 
 # 3. Ollama, trimmed to NVIDIA CUDA 13, Vulkan and CPU (drops AMD ROCm and CUDA 12: 2.3 GB) ---------
 $ol = Join-Path $stage 'ollama'
@@ -97,6 +103,7 @@ foreach ($drop in 'rocm_v7_1', 'rocm', 'cuda_v12') {
 }
 
 # 4. The cleanup model: its manifest and the blobs it names ----------------------------------------
+if ($IncludeModels) {
 $repoName, $tag = $Model -split ':'
 $manRel = "manifests\registry.ollama.ai\library\$repoName\$tag"
 $man = Join-Path $OllamaModels $manRel
@@ -110,6 +117,7 @@ if ($licLayer) { Copy-Item (Join-Path $OllamaModels ('blobs\' + ($licLayer.diges
 foreach ($d in @($m.config.digest) + @($m.layers.digest)) {
     $blob = $d -replace ':', '-'
     Copy-Item (Join-Path $OllamaModels "blobs\$blob") (Join-Path $om 'blobs')
+}
 }
 
 $size = (Get-ChildItem -Recurse -File $stage | Measure-Object Length -Sum).Sum
@@ -136,7 +144,7 @@ try {
         $parts += $partPath
     }
 } finally { $in.Close() }
-Copy-Item (Join-Path $PSScriptRoot 'join-parts.ps1'), (Join-Path $PSScriptRoot 'INSTALL-FOR-CLAUDE.md') $dist
+Copy-Item (Join-Path $PSScriptRoot 'join-parts.ps1'), (Join-Path $PSScriptRoot 'INSTALL-FOR-CLAUDE.md'), (Join-Path $PSScriptRoot 'START-HERE.txt') $dist
 $sums = Join-Path $dist 'SHA256SUMS.txt'
 @($zip) + $parts | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_ -Algorithm SHA256).Hash.ToLower(), (Split-Path $_ -Leaf) } | Set-Content $sums -Encoding ascii
 "Zip: {0} ({1:N1} GB) in {2} parts" -f $zip, ((Get-Item $zip).Length / 1GB), $parts.Count
@@ -144,10 +152,19 @@ $sums = Join-Path $dist 'SHA256SUMS.txt'
 # 6. Publish ------------------------------------------------------------------------------------
 if ($Publish) {
     $notes = @"
-Standalone Budgie $version for Windows 11 with an NVIDIA GPU (CUDA 13 driver). Nothing else to download.
+Budgie $version: local push-to-talk dictation for Windows 11 with an NVIDIA GPU (driver with CUDA 13 or later).
 
-1. Download every ``$name.zip.0xx`` part, ``join-parts.ps1``, ``SHA256SUMS.txt`` and ``INSTALL-FOR-CLAUDE.md`` into one folder.
-2. Open Claude Code in that folder and say: "Follow INSTALL-FOR-CLAUDE.md."
+The package has the program, scripts, settings, GPU libraries and a trimmed Ollama. The two models are not included: the install downloads them, pinned to exact versions and checked by SHA-256.
+- Speech model: Parakeet TDT 0.6B v2 (ONNX), Hugging Face ``istupakov/parakeet-tdt-0.6b-v2-onnx``, about 2.5 GB
+- Cleanup model: ``qwen3:8b`` from the Ollama library, about 5.2 GB
+
+**To install on a new computer**
+1. Download every ``$name.zip.0xx`` part, ``join-parts.ps1``, ``SHA256SUMS.txt``, ``INSTALL-FOR-CLAUDE.md`` and ``START-HERE.txt`` into one folder, for example ``Downloads\budgie``.
+2. Open Claude Code in that folder and paste this prompt:
+
+> Install Budgie on this computer. Read INSTALL-FOR-CLAUDE.md in this folder and follow every step in order. Show me the output of each check, stop and tell me if a check fails, and ask me before anything not covered by the file.
+
+Allow about 20 GB free on C: and an internet connection for the model downloads (about 8 GB).
 "@
     # Notes go through a file: Windows PowerShell 5.1 breaks quotes inside arguments to native programs.
     $notesFile = Join-Path $dist 'release-notes.md'
@@ -156,7 +173,7 @@ Standalone Budgie $version for Windows 11 with an NVIDIA GPU (CUDA 13 driver). N
         git -C $repo tag "v$version"
         git -C $repo push origin "v$version"
     }
-    $assets = $parts + @((Join-Path $dist 'join-parts.ps1'), (Join-Path $dist 'INSTALL-FOR-CLAUDE.md'), $sums)
+    $assets = $parts + @((Join-Path $dist 'join-parts.ps1'), (Join-Path $dist 'INSTALL-FOR-CLAUDE.md'), (Join-Path $dist 'START-HERE.txt'), $sums)
     gh release create "v$version" @assets --repo $remote --title "Budgie $version" --notes-file $notesFile
     if ($LASTEXITCODE) { throw 'gh release create failed. The tag is pushed; fix the cause and rerun with -Publish (the tag is reused).' }
     "Published Release v$version"

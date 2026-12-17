@@ -1,7 +1,8 @@
 # Starts Budgie: first its own bundled Ollama (private port 11435, bundled model), then the app.
 # The Desktop and Startup shortcuts run this with no window. -OllamaOnly starts just Ollama
-# (used by the install check). Safe to run when Budgie is already running.
-param([switch]$OllamaOnly)
+# (used by the install check); add -NoLoad to skip loading the model (before it is downloaded).
+# Safe to run when Budgie is already running.
+param([switch]$OllamaOnly, [switch]$NoLoad)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $url = 'http://127.0.0.1:11435/api/version'
@@ -22,6 +23,7 @@ if (-not (Test-Ollama)) {
     }
 }
 if ($OllamaOnly) {
+    if ($NoLoad) { "Bundled Ollama is running on port 11435."; return }
     # Load the model now, so the first request (the install test) does not wait for it.
     $body = '{"model":"qwen3:8b","keep_alive":"30m"}'
     Invoke-RestMethod 'http://127.0.0.1:11435/api/generate' -Method Post -Body $body -ContentType 'application/json' -TimeoutSec 300 | Out-Null
