@@ -1,4 +1,4 @@
-# Local addition: frees GPU memory after Budgie quits (tray -> Quit) by stopping this folder's bundled
+# Frees GPU memory after Budgie quits (tray -> Quit) by stopping this folder's bundled
 # Ollama. Budgie restarts itself (for example after Settings are saved) by starting a new copy and
 # closing the old one, so this waits until no copy of the app from this folder has run for 15 s.
 # It never stops the app itself.

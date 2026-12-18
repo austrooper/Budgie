@@ -1,4 +1,4 @@
-# wisperclone settings. Restart the app after editing.
+# Budgie settings (also editable from the tray icon: Settings). Restart the app after editing.
 
 [hotkey]
 # Hold to talk; tap quickly to lock hands-free, press again to stop.
@@ -35,8 +35,8 @@ skip_below_words = 3    # very short phrases skip the model
 [personal]
 profile = "profile.md"
 vocabulary = "vocabulary.txt"
-glossaries = ["~/.claude/glossary.md"]
-# Terms mined from your email, Teams and meetings (one per line; "heard => Correct" fixes a known mishearing)
+glossaries = []   # extra term files, e.g. ["~/notes/glossary.md"]
+# More term files (one term per line; "heard => Correct" fixes a known mishearing)
 term_files = ["vocabulary-mined.txt"]
 max_glossary_terms = 25
 

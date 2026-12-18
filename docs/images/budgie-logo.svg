@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Budgie</title>
+  <defs>
+    <clipPath id="wing"><ellipse cx="600" cy="560" rx="150" ry="300" transform="rotate(-48.7 600 560)"/></clipPath>
+    <clipPath id="head"><ellipse cx="360.0" cy="320.0" rx="170.0" ry="170.0"/></clipPath>
+  </defs>
+  <polygon points="560,640 640,600 1000,930 975,965" fill="#3f6fd1"/>
+  <polygon points="600,640 650,610 900,860 880,880" fill="#284696"/>
+  <rect x="420" y="800" width="34" height="100" rx="14" fill="#788cad"/>
+  <rect x="390" y="880" width="90" height="32" rx="14" fill="#788cad"/>
+  <rect x="500" y="800" width="34" height="100" rx="14" fill="#788cad"/>
+  <rect x="470" y="880" width="90" height="32" rx="14" fill="#788cad"/>
+  <ellipse cx="470" cy="600" rx="210" ry="290" transform="rotate(-25.78 470 600)" fill="#a0d508"/>
+  <ellipse cx="600" cy="560" rx="150" ry="300" transform="rotate(-48.7 600 560)" fill="#d6de60"/>
+  <path d="M 448.14 369.61 A 135 45 0 0 1 701.86 369.61" fill="none" stroke="#252625" stroke-width="20" clip-path="url(#wing)"/>
+  <path d="M 470.14 421.61 A 135 45 0 0 1 723.86 421.61" fill="none" stroke="#252625" stroke-width="20" clip-path="url(#wing)"/>
+  <path d="M 492.14 473.61 A 135 45 0 0 1 745.86 473.61" fill="none" stroke="#252625" stroke-width="20" clip-path="url(#wing)"/>
+  <path d="M 514.14 525.61 A 135 45 0 0 1 767.86 525.61" fill="none" stroke="#252625" stroke-width="20" clip-path="url(#wing)"/>
+  <path d="M 536.14 577.61 A 135 45 0 0 1 789.86 577.61" fill="none" stroke="#252625" stroke-width="20" clip-path="url(#wing)"/>
+  <path d="M 558.14 629.61 A 135 45 0 0 1 811.86 629.61" fill="none" stroke="#252625" stroke-width="20" clip-path="url(#wing)"/>
+  <path d="M 580.14 681.61 A 135 45 0 0 1 833.86 681.61" fill="none" stroke="#252625" stroke-width="20" clip-path="url(#wing)"/>
+  <path d="M 602.14 733.61 A 135 45 0 0 1 855.86 733.61" fill="none" stroke="#252625" stroke-width="20" clip-path="url(#wing)"/>
+  <path d="M 624.14 785.61 A 135 45 0 0 1 877.86 785.61" fill="none" stroke="#252625" stroke-width="20" clip-path="url(#wing)"/>
+  <ellipse cx="360" cy="320" rx="170" ry="170" fill="#f5d90a"/>
+  <path d="M 365.23 165.13 A 163 163 0 0 1 551.5 148.84" fill="none" stroke="#252625" stroke-width="14" clip-path="url(#head)"/>
+  <path d="M 380.01 195.13 A 154 163 0 0 1 556 178.84" fill="none" stroke="#252625" stroke-width="14" clip-path="url(#head)"/>
+  <path d="M 394.8 225.13 A 145 163 0 0 1 560.5 208.84" fill="none" stroke="#252625" stroke-width="14" clip-path="url(#head)"/>
+  <path d="M 409.58 255.13 A 136 163 0 0 1 565 238.84" fill="none" stroke="#252625" stroke-width="14" clip-path="url(#head)"/>
+  <path d="M 424.37 285.13 A 127 163 0 0 1 569.5 268.84" fill="none" stroke="#252625" stroke-width="14" clip-path="url(#head)"/>
+  <path d="M 439.15 315.13 A 118 163 0 0 1 574 298.84" fill="none" stroke="#252625" stroke-width="14" clip-path="url(#head)"/>
+  <path d="M 453.94 345.13 A 109 163 0 0 1 578.5 328.84" fill="none" stroke="#252625" stroke-width="14" clip-path="url(#head)"/>
+  <ellipse cx="295" cy="215" rx="60" ry="40" fill="#f3fbc5"/>
+  <polygon points="215,330 165,360 185,420 240,400" fill="#e8d696"/>
+  <ellipse cx="220" cy="322.5" rx="30" ry="22.5" fill="#467fd2"/>
+  <ellipse cx="325" cy="415" rx="25" ry="25" fill="#2b3fb0"/>
+  <ellipse cx="317.5" cy="282.5" rx="27.5" ry="27.5" fill="#252625"/>
+  <ellipse cx="311.5" cy="274.5" rx="8.5" ry="8.5" fill="#ffffff"/>
+</svg>

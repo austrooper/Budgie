@@ -1,34 +1,102 @@
-# Budgie
+<p align="center"><img src="docs/images/budgie-logo-512.png" width="140" alt="Budgie logo"></p>
 
-Local push-to-talk dictation for Windows, written in Rust (the crate is still called `wisperclone-rs`). Hold the hotkey and speak, and cleaned-up text is pasted at the cursor. Speech-to-text (NVIDIA Parakeet TDT 0.6B v2, ONNX Runtime on CUDA) and text cleanup (Qwen3 8B through a bundled Ollama on port 11435) both run on the GPU, offline.
+<h1 align="center">Budgie</h1>
 
-This is the development repo, and this PC (Ryzen 7800X3D, RTX 5090 32 GB) is the development machine. The installed copy runs from `C:\Budgie`.
+<p align="center"><b>Push-to-talk dictation for Windows that runs entirely on your own graphics card.</b><br>
+Hold a key, speak, let go, and clean, punctuated text appears wherever your cursor is.</p>
 
-## Layout
+<p align="center"><a href="https://github.com/austrooper/Budgie/releases/latest"><b>Download the installer</b></a></p>
 
-| Path | What it is |
+<p align="center"><img src="docs/images/budgie-demo.gif" alt="The Budgie pill going from Ready to Listening, Transcribing, Cleaning up and Pasted"></p>
+
+## Why Budgie
+
+- **Private by design.** Speech recognition and text cleanup both run on your own NVIDIA GPU. After the one-off install download, nothing you say leaves your computer.
+- **Fast.** On an RTX-class card, speech to text takes about 0.1 s and cleanup 0.15 to 0.5 s, so text is pasted about a second after you let go.
+- **Writes like you would type.** A local language model removes "um" and "you know", fixes punctuation and casing, turns spoken lists into real bullet points, and keeps your names and jargon spelt the way you spell them.
+- **Matches the app you're in.** Emails come out as warm, complete paragraphs, chat stays short and casual, terminals and code editors keep commands exactly as spoken, and instructions to AI assistants come out as clear prompts.
+- **Handles long dictation.** Press a second hotkey to talk hands-free for minutes at a time. Budgie transcribes in pieces while you speak and keeps a recovery file in case anything goes wrong.
+- **Shows its work.** A small on-screen pill shows your words live as you speak (the voice ticker), then what it's doing and what it pasted.
+
+## Install
+
+1. Download **`BudgieSetup-<version>.exe`** from the [latest release](https://github.com/austrooper/Budgie/releases/latest) and run it. No admin rights are needed: it installs for your Windows account only.
+2. At the end, a window downloads the GPU libraries and the two AI models, about 11 GB in total. Each comes from its original source (PyPI, GitHub, Hugging Face and the Ollama library), pinned to an exact version and checked by SHA-256. If the download is interrupted, run **Budgie - Finish setup** from the Start menu and it carries on where it stopped.
+3. Hold **Ctrl+Win** and speak.
+
+The installer adds Budgie to the Start menu, can start it when you sign in, and adds a **Budgie - Stop (game mode)** shortcut. To pin either to the taskbar, find it in the Start menu, right-click it and choose **Pin to taskbar**.
+
+> **"Windows protected your PC"?** The installer isn't code-signed yet, so Windows SmartScreen may warn you the first time. Choose **More info**, then **Run anyway**. Code signing is on the way.
+
+### What you need
+
+| | |
 |---|---|
-| `src/` | The app (`main.rs`), with `settings.rs` (Settings window), `overlay.rs` (on-screen pill), `asr.rs`, `cleanup.rs`, `hotkey.rs`, `session.rs` |
-| `src/bin/` | Test tools: `check-dictation-flow` (end-to-end), `check-cleanup`, `check-settings`, `compare-asr` |
-| `packaging/` | Scripts and default settings shipped in the package, and `build-package.ps1` for releases |
-| `assets/` | Icons |
-| `CLAUDE.md`, `2026-12-16-wisperclone-rs-plan.md` | Release process, and the plan and status of the Rust rewrite |
+| Windows | Windows 11, 64-bit (Windows 10 should work but is untested) |
+| Graphics card | NVIDIA, with about 8 GB or more of graphics memory (Budgie uses 7 to 10 GB with both models loaded) |
+| Driver | One that supports CUDA 13 or later. `nvidia-smi` shows this in its header. |
+| Disk | About 16 GB free |
 
-Build output (`target/`, `dist/`), programs, GPU libraries and models are never committed. Those come with the release package.
+## Using Budgie
 
-## Changes on this machine since 0.2.0
+| Do this | To |
+|---|---|
+| Hold **Ctrl+Win**, speak, let go | Dictate. The text is pasted at the cursor and left on the clipboard. |
+| Tap **Ctrl+Win** quickly | Lock hands-free. Tap again to stop. |
+| **Ctrl+Alt+Space** | Start a long hands-free dictation. Press again to stop. |
+| Tray icon | Pause, Settings, History, Log, Restart and Quit |
+| **Budgie - Stop (game mode)** | Stop Budgie and free its graphics memory (about 10 GB) before gaming. Quitting from the tray does the same. |
 
-1. **Warm-up at start.** On a cold GPU the first cleanup request took about 5 s, past the time limit, so the raw transcript was pasted. `packaging/start-budgie.ps1` now sends one warm-up request before the app starts.
-2. **Cleanup time limit** raised from 4 s to 6 s (`timeout_seconds`).
-3. **Quit frees all GPU memory.** Quitting from the tray used to free only the speech model (about 4.5 GB), and Ollama kept the cleanup model (about 6 GB) for 30 more minutes. `packaging/watch-budgie.ps1` stops the bundled Ollama 15 s after the last copy of the app exits. The wait matters, because Budgie applies Settings by starting a new copy of itself.
-4. `start-budgie.ps1` doesn't start a second copy of the app if one is already running, and `stop-budgie.ps1` ignores processes that have already exited.
+### Make it yours
 
-Measured on this PC once warm: speech-to-text takes about 0.1 s and cleanup 0.15 to 0.5 s.
+Open **Settings** from the tray icon:
 
-`original/` holds the unchanged 0.2.0 versions of the two scripts first changed here. It's kept for reference, and git history has them too.
+- **General:** microphone, hotkeys (Settings warns you if two hotkeys clash and suggests a free one), sounds and the pill.
+- **Personal:** a few lines about you that the cleanup model reads on every dictation, such as your role, your spelling (Australian, British or American English) and words you tend to overuse. Add the names, products and jargon you use, and Budgie keeps them spelt correctly. A line like `get hub => GitHub` fixes a word the speech model keeps mishearing.
+- **Apps** and **Tones:** which tone each app gets (email, document, chat, technical or AI prompt), by program name or window title, and what each tone sounds like.
 
-## Everyday use
+If another dictation tool such as Wispr Flow is running, its hotkey will clash with Budgie's. Close it or change one of the hotkeys.
 
-- **Start:** the "Budgie" shortcut (Desktop, Start menu), or it starts at sign-in.
-- **Before gaming:** tray → Quit, or the "Budgie - Stop (game mode)" shortcut. This frees about 10 GB of GPU memory.
-- **Log:** `%LOCALAPPDATA%\wisperclone-rs\wisperclone-rs.log`
+## How it works
+
+```
+ microphone ──► Parakeet TDT 0.6B v2 ──► qwen3:8b via Ollama ──► paste at cursor
+                speech to text            cleanup and formatting
+                (ONNX Runtime, CUDA)      (private port 11435)
+```
+
+- **Speech to text:** NVIDIA's [Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2), run through ONNX Runtime on CUDA, with a log-mel front end and TDT decoder written in Rust.
+- **Cleanup:** [Qwen3 8B](https://ollama.com/library/qwen3) on Budgie's own copy of [Ollama](https://ollama.com). It runs on a private port and keeps its model in Budgie's folder, so it never interferes with an Ollama you already have. Deterministic passes before and after the model handle slang, paragraphs, spelling and known mishearings. If the model takes longer than 6 s, Budgie pastes the raw transcript rather than keep you waiting.
+- **The app:** Rust, using the Windows APIs directly for the keyboard hook, clipboard and paste, `cpal` for the microphone, and `egui` for Settings.
+
+Your settings are in `runtime\` in the install folder. The log, history and recovery files are in `%LOCALAPPDATA%\wisperclone-rs\`. (The program is still called `wisperclone-rs.exe` inside; it's a Rust rebuild of an earlier Python app.)
+
+## Build from source
+
+You need [Rust](https://rustup.rs) (MSVC toolchain) and [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`).
+
+```powershell
+cargo build --release
+powershell -ExecutionPolicy Bypass -File packaging\build-installer.ps1
+```
+
+That writes `dist\BudgieSetup-<version>.exe`. Everything the installer downloads is pinned in [`packaging/components.json`](packaging/components.json). The test tools in `src/bin/` (`check-dictation-flow`, `check-cleanup`, `check-settings`, `compare-asr`) exercise the pipeline end to end.
+
+## Privacy
+
+Budgie connects to the internet only during setup, to download the GPU libraries and models listed in [`packaging/components.json`](packaging/components.json) from their original sources. After that it talks only to its own copy of Ollama on your computer (127.0.0.1). It sends no telemetry, has no accounts and will not transfer any information to other networked systems unless you specifically ask it to. Your dictation history stays in `%LOCALAPPDATA%\wisperclone-rs\` and you can turn it off in Settings.
+
+## Code signing policy
+
+Code signing for Budgie releases is being set up with SignPath Foundation. Once approved: free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [austrooper](https://github.com/austrooper)
+- Approvers: [austrooper](https://github.com/austrooper)
+
+Every release is built from this repository by GitHub Actions ([`.github/workflows/release.yml`](.github/workflows/release.yml)), and each signing request is approved by hand.
+
+## Licence and credits
+
+Budgie is released under the [MIT licence](LICENSE).
+
+It stands on the shoulders of NVIDIA's Parakeet (CC-BY-4.0), Alibaba's Qwen3 (Apache 2.0), Ollama (MIT), ONNX Runtime (MIT) and NVIDIA's CUDA and cuDNN libraries. None of these are included in this repository or the installer. They're downloaded from their own sources at install time, under their own licences. See [`packaging/NOTICES.md`](packaging/NOTICES.md).

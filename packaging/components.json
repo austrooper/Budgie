@@ -1,0 +1,27 @@
+{
+  "_comment": "Everything Budgie downloads at install, pinned to exact versions and checked by SHA-256. setup-budgie.ps1 reads this file.",
+  "wheels": [
+    { "name": "nvidia-cuda-runtime 13.5.76", "url": "https://files.pythonhosted.org/packages/37/8c/a1a67a5279c74ee8c81645b7525f20fe9a7470015d5af6c6a0146a9b6977/nvidia_cuda_runtime-13.5.76-py3-none-win_amd64.whl", "bytes": 2799982, "sha256": "424d690b162ede9cfca058fb9f48a195d34cd67a424040a75fceb467b5caf9c8" },
+    { "name": "nvidia-cublas 13.11.0.59", "url": "https://files.pythonhosted.org/packages/a9/c8/1cffcc871945b15f841dc38b0667cc9c47581e355765f6a334e5718bdf5f/nvidia_cublas-13.11.0.59-py3-none-win_amd64.whl", "bytes": 382714188, "sha256": "d588500dea1bbb55139862456cfb9d869c984ffd408a28f04351a47f19eec3b0" },
+    { "name": "nvidia-cufft 12.5.0.65", "url": "https://files.pythonhosted.org/packages/29/cc/bcf51cdb1086e551c63af58ec0cd2d2bdf97c1e7319f7f751ef7cd028375/nvidia_cufft-12.5.0.65-py3-none-win_amd64.whl", "bytes": 165610015, "sha256": "4c14de5c90208d5d50c1e2edaa2be6777d9bc7938974a55add94606c0ce20ef7" },
+    { "name": "nvidia-curand 10.4.5.76", "url": "https://files.pythonhosted.org/packages/49/96/71bef818c70455998976d4d45e1d270e1d231e65fa849c681564600ec2fd/nvidia_curand-10.4.5.76-py3-none-win_amd64.whl", "bytes": 77153122, "sha256": "8f74e097b9e3670f5caebf6fe244e89966bbbfb8c1b622da87f0be1b5e9adf1a" },
+    { "name": "nvidia-cuda-nvrtc 13.5.79", "url": "https://files.pythonhosted.org/packages/9c/ee/fe8d7ad2c5b1622f468679ac61f2d45e046c93e9c53db5a22e8049ce1a02/nvidia_cuda_nvrtc-13.5.79-py3-none-win_amd64.whl", "bytes": 50215425, "sha256": "2c0103d6359b7e4cc772545e61cc0e0c7eb2cc5c20065bd6439293f20eea969f" },
+    { "name": "nvidia-nvjitlink 13.5.79", "url": "https://files.pythonhosted.org/packages/8c/e0/386cbba6ed9cf24475c44c4e85275c5e3c07fdc7a398c5dc6468cacadb39/nvidia_nvjitlink-13.5.79-py3-none-win_amd64.whl", "bytes": 42267627, "sha256": "999db16f69b485ca0ce1c81fbdd28a308137662d8f6585790ab75b49510c83b8" },
+    { "name": "nvidia-cudnn-cu13 9.29.0.40", "url": "https://files.pythonhosted.org/packages/72/1f/be49a32a69014d8fb1d11542928deb9bb23c187c8164a3b4d091d33986a4/nvidia_cudnn_cu13-9.29.0.40-py3-none-win_amd64.whl", "bytes": 408467699, "sha256": "62d58751d449331dd064c94935a8c89b39c8812b27c10b793e1c457f7a87b0c5" },
+    { "name": "onnxruntime-gpu 1.32.0", "url": "https://files.pythonhosted.org/packages/36/6e/1e44789fd69794182cf522455ad39b430794e048e97dd72f423406b1e633/onnxruntime_gpu-1.32.0-cp313-cp313-win_amd64.whl", "bytes": 157777759, "sha256": "9e7b6b5772c5cd99be9c47dace5f0b2faf4608f6ab638cdc0bccc096405baaee" }
+  ],
+  "ollama": { "name": "Ollama 0.40.23", "url": "https://github.com/ollama/ollama/releases/download/v0.40.23/ollama-windows-amd64.zip", "bytes": 1819531063, "sha256": "c43626a8ce01eb4c7b87cc2feca472871ce4acf040c8a3ddccde176e02af8358", "drop": ["rocm_v7_1", "rocm", "cuda_v12"] },
+  "parakeet": {
+    "name": "Parakeet TDT 0.6B v2 (ONNX)",
+    "base": "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v2-onnx/resolve/109a6cdeeff6c99d6d0e487ae24cffdef58c3d84/",
+    "dir": "runtime/models/parakeet-tdt-0.6b-v2",
+    "files": [
+      { "file": "config.json", "bytes": 131, "sha256": "7bca5613d27a6afbd685bc7fed04a216e75370c5e62db1d14dbd97bbdc8b29cd" },
+      { "file": "vocab.txt", "bytes": 9384, "sha256": "ec182b70dd42113aff6c5372c75cac58c952443eb22322f57bbd7f53977d497d" },
+      { "file": "decoder_joint-model.onnx", "bytes": 35792059, "sha256": "cbb52a07bd70ab5b67f8439d4b3cd8704b18467b4430bcacb5adabe154b8d191" },
+      { "file": "encoder-model.onnx", "bytes": 41770866, "sha256": "3987bcd28175d829d12888a996a84e8f62a0e374d9ffd640662c1515adc679d3" },
+      { "file": "encoder-model.onnx.data", "bytes": 2435420160, "sha256": "4dab7362d4874d85965045b1e41b2d61dd2cc0fb25671a7f6b3dc47bf120cc41" }
+    ]
+  },
+  "cleanup_model": { "name": "qwen3:8b", "model_layer": "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f", "bytes": 5225374496 }
+}

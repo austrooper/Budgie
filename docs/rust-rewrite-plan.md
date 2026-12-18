@@ -1,4 +1,4 @@
-# Plan: wisperclone-rs, Rust rebuild of wisperclone
+﻿# Plan: wisperclone-rs, Rust rebuild of wisperclone
 
 Spec: the Python app at `../wisperclone` (read only). Python stays the reference until Rust reaches parity.
 

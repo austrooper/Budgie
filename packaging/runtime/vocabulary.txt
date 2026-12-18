@@ -1,16 +1,9 @@
-# Always spelled this way. One term per line. Add names and jargon here.
-COE
-RFP
-RFI
-SOW
+# Always spelled this way. One term per line. Add the names, products and jargon you use.
+Budgie
 Claude
 Claude Code
-Cowork
 Anthropic
 Ollama
 Parakeet
-Amazon Quick
-Miro
 GitHub
 PowerShell
-MCP
