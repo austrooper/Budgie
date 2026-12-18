@@ -1,4 +1,4 @@
-﻿# Downloads everything Budgie needs that is not in the installer: the GPU libraries (NVIDIA CUDA 13,
+# Downloads everything Budgie needs that is not in the installer: the GPU libraries (NVIDIA CUDA 13,
 # cuDNN 9, ONNX Runtime, from PyPI), Ollama (from its GitHub release) and the two models (Parakeet from
 # Hugging Face, qwen3:8b from the Ollama library). Every download is pinned in components.json and
 # checked by SHA-256. The installer runs this at the end; it is safe to run again (Start menu,
@@ -85,8 +85,8 @@ try {
             New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null
             Move-Item -Force $d.FullName $dest
         }
-        $l = Get-ChildItem $tmp -Recurse -File | Where-Object { $_.Directory.Name -like '*.dist-info' -or $_.Directory.Parent.Name -like '*.dist-info' } |
-            Where-Object { $_.Name -match '^LICEN[CS]E' } | Select-Object -First 1
+        $l = Get-ChildItem $tmp -Recurse -File | Where-Object { $_.Name -match '^LICEN[CS]E' } |
+            Sort-Object { $_.FullName.Length } | Select-Object -First 1
         if ($l) { Copy-Item $l.FullName (Join-Path $lic (($w.name -replace ' ', '-') + '-LICENSE.txt')) -Force }
         Remove-Item -Recurse -Force $tmp
         Remove-Item $file
@@ -126,7 +126,13 @@ try {
         $path = Join-Path $dir $f.file
         if ((Test-Path $path) -and (Get-Item $path).Length -eq $f.bytes -and (Hash $path) -eq $f.sha256) { Say "  $($f.file): already downloaded"; continue }
         Say ("  {0} ({1:N0} MB)" -f $f.file, ($f.bytes / 1MB))
-        Get-Checked ($pk.base + $f.file) $path $f.bytes $f.sha256
+        # Hugging Face revisions can disappear when a repository is rewritten: try each pinned one.
+        $got = $false
+        foreach ($rev in $pk.revisions) {
+            try { Get-Checked ($pk.base.Replace('{rev}', $rev) + $f.file) $path $f.bytes $f.sha256; $got = $true; break }
+            catch { if (Test-Path $path) { Remove-Item $path } }
+        }
+        if (-not $got) { throw "Could not download $($f.file) of the speech model from Hugging Face with the pinned checksum. Please report this at github.com/austrooper/Budgie/issues." }
     }
     Say '  Speech model OK' Green
 

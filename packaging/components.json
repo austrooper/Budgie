@@ -8,12 +8,14 @@
     { "name": "nvidia-cuda-nvrtc 13.5.79", "url": "https://files.pythonhosted.org/packages/9c/ee/fe8d7ad2c5b1622f468679ac61f2d45e046c93e9c53db5a22e8049ce1a02/nvidia_cuda_nvrtc-13.5.79-py3-none-win_amd64.whl", "bytes": 50215425, "sha256": "2c0103d6359b7e4cc772545e61cc0e0c7eb2cc5c20065bd6439293f20eea969f" },
     { "name": "nvidia-nvjitlink 13.5.79", "url": "https://files.pythonhosted.org/packages/8c/e0/386cbba6ed9cf24475c44c4e85275c5e3c07fdc7a398c5dc6468cacadb39/nvidia_nvjitlink-13.5.79-py3-none-win_amd64.whl", "bytes": 42267627, "sha256": "999db16f69b485ca0ce1c81fbdd28a308137662d8f6585790ab75b49510c83b8" },
     { "name": "nvidia-cudnn-cu13 9.29.0.40", "url": "https://files.pythonhosted.org/packages/72/1f/be49a32a69014d8fb1d11542928deb9bb23c187c8164a3b4d091d33986a4/nvidia_cudnn_cu13-9.29.0.40-py3-none-win_amd64.whl", "bytes": 408467699, "sha256": "62d58751d449331dd064c94935a8c89b39c8812b27c10b793e1c457f7a87b0c5" },
-    { "name": "onnxruntime-gpu 1.32.0", "url": "https://files.pythonhosted.org/packages/36/6e/1e44789fd69794182cf522455ad39b430794e048e97dd72f423406b1e633/onnxruntime_gpu-1.32.0-cp313-cp313-win_amd64.whl", "bytes": 157777759, "sha256": "9e7b6b5772c5cd99be9c47dace5f0b2faf4608f6ab638cdc0bccc096405baaee" }
+    { "name": "onnxruntime-gpu 1.32.0", "url": "https://files.pythonhosted.org/packages/0d/eb/a133a6be3066f7ab659a4d4aec6a4a362e53379de91e08bb7b6d697600b1/onnxruntime_gpu-1.32.0-cp311-cp311-win_amd64.whl", "bytes": 157763810, "sha256": "eb141a4b6f49f76af1d0a7bcbc3ef7d55b63a8bcdb6ed0816765e1c20449a5f5" }
   ],
   "ollama": { "name": "Ollama 0.40.23", "url": "https://github.com/ollama/ollama/releases/download/v0.40.23/ollama-windows-amd64.zip", "bytes": 1819531063, "sha256": "c43626a8ce01eb4c7b87cc2feca472871ce4acf040c8a3ddccde176e02af8358", "drop": ["rocm_v7_1", "rocm", "cuda_v12"] },
   "parakeet": {
     "name": "Parakeet TDT 0.6B v2 (ONNX)",
-    "base": "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v2-onnx/resolve/109a6cdeeff6c99d6d0e487ae24cffdef58c3d84/",
+    "base": "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v2-onnx/resolve/{rev}/",
+    "_revisions": "Tried in order; the files must match the SHA-256 below whichever revision serves them.",
+    "revisions": ["5ac8d5d6b28c87dea37b33896e08e89bf2d352cb", "109a6cdeeff6c99d6d0e487ae24cffdef58c3d84"],
     "dir": "runtime/models/parakeet-tdt-0.6b-v2",
     "files": [
       { "file": "config.json", "bytes": 131, "sha256": "7bca5613d27a6afbd685bc7fed04a216e75370c5e62db1d14dbd97bbdc8b29cd" },
